@@ -86,6 +86,12 @@ services:
     logging: *default-logging
     networks: [backend]
 
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.25.0
+    restart: unless-stopped
+    logging: *default-logging
+    networks: [backend]
+
 volumes:
   prometheus_data:
     external: true
