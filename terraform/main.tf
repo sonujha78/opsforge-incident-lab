@@ -26,7 +26,7 @@ resource "docker_volume" "pgdata" {
 }
 
 resource "docker_volume" "monitoring" {
-  for_each = toset(["prometheus_data", "grafana_data"])
+  for_each = toset(["prometheus_data", "grafana_data", "loki_data"])
   name     = "${var.project}_${each.key}"
 
   labels {

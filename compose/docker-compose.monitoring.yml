@@ -58,6 +58,34 @@ services:
     logging: *default-logging
     networks: [backend]
 
+  loki:
+    image: grafana/loki:3.5.0
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/loki.yml"]
+    volumes:
+      - ./monitoring/loki/loki.yml:/etc/loki/loki.yml:ro
+      - loki_data:/loki
+    ports:
+      - "127.0.0.1:3100:3100"
+    logging: *default-logging
+    networks: [backend]
+
+  alloy:
+    image: grafana/alloy:v1.9.0
+    restart: unless-stopped
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    volumes:
+      - ./monitoring/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - loki
+    logging: *default-logging
+    networks: [backend]
+
 volumes:
   prometheus_data:
     external: true
@@ -65,6 +93,9 @@ volumes:
   grafana_data:
     external: true
     name: opsforge_grafana_data
+  loki_data:
+    external: true
+    name: opsforge_loki_data
 
 networks:
   backend:
