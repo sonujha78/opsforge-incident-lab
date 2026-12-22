@@ -45,4 +45,4 @@ fi
 write_state "$NEW" "$BLUE_TAG" "$GREEN_TAG" "$TAG"
 dc up -d --wait worker
 
-echo ">> Done. Live: $LIVE (colour: $NEW). api-$ACTIVE kept running for instant rollback."
+echo ">> Done. Live: $LIVE (colour: $NEW)."; [ "$ACTIVE" = none ] || echo ">> api-$ACTIVE kept running for instant rollback."
