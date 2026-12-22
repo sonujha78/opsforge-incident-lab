@@ -5,3 +5,4 @@ postgres_user: orders
 postgres_db: orders
 postgres_password: "{{ vault_postgres_password }}"
 min_free_disk_gb: 5
+grafana_password: "{{ vault_grafana_password }}"

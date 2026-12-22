@@ -79,3 +79,23 @@
       retries: 10
       delay: 3
       until: ready.status == 200
+
+    - name: Copy monitoring configuration
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../monitoring/"
+        dest: "{{ deploy_dir }}/monitoring/"
+        mode: "0644"
+        directory_mode: "0755"
+
+    - name: Copy monitoring compose file
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../compose/docker-compose.monitoring.yml"
+        dest: "{{ deploy_dir }}/docker-compose.monitoring.yml"
+        mode: "0640"
+
+    - name: Start monitoring stack
+      community.docker.docker_compose_v2:
+        project_src: "{{ deploy_dir }}"
+        files:
+          - docker-compose.monitoring.yml
+        state: present
