@@ -56,3 +56,17 @@ groups:
         labels: { severity: critical }
         annotations:
           summary: "Requests through nginx are failing (blackbox probe)"
+
+      - alert: DataDiskLow
+        expr: node_filesystem_avail_bytes{mountpoint="/mnt/opsforge-data"} / node_filesystem_size_bytes{mountpoint="/mnt/opsforge-data"} < 0.15
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: "Data disk has less than 15% free"
+
+      - alert: DataDiskFillingFast
+        expr: predict_linear(node_filesystem_avail_bytes{mountpoint="/mnt/opsforge-data"}[5m], 3600) < 0
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: "Data disk is predicted to run out of space within one hour"
