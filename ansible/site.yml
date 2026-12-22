@@ -60,7 +60,7 @@
         src: "{{ playbook_dir }}/../scripts/{{ item }}"
         dest: "{{ deploy_dir }}/scripts/{{ item }}"
         mode: "0750"
-      loop: [lib.sh, deploy.sh, rollback.sh]
+      loop: [lib.sh, deploy.sh, rollback.sh, backup.sh, restore_test.sh]
 
     - name: Deploy release (blue-green)
       ansible.builtin.command: "{{ deploy_dir }}/scripts/deploy.sh {{ image_tag }}"
@@ -99,3 +99,16 @@
         files:
           - docker-compose.monitoring.yml
         state: present
+
+    - name: Create backup directory
+      ansible.builtin.file:
+        path: "{{ deploy_dir }}/backups"
+        state: directory
+        mode: "0700"
+
+    - name: Schedule database backups (every 6 hours)
+      ansible.builtin.cron:
+        name: "opsforge database backup"
+        minute: "15"
+        hour: "*/6"
+        job: "{{ deploy_dir }}/scripts/backup.sh >> {{ deploy_dir }}/backups/backup.log 2>&1"
