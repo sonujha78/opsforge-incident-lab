@@ -1,3 +1,4 @@
+import os
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -81,3 +82,8 @@ def get_order(order_id: uuid.UUID):
 @app.get("/metrics")
 def metrics():
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+
+@app.get("/version")
+def version():
+    return {"version": os.getenv("APP_VERSION", "unknown")}

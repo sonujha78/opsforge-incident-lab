@@ -1,6 +1,6 @@
-deploy_dir: "{{ ansible_env.HOME }}/opsforge-deploy"
+deploy_dir: "{{ ansible_facts['env']['HOME'] }}/opsforge-deploy"
 app_image: opsforge-app
-image_tag: local
+image_tag: v1
 postgres_user: orders
 postgres_db: orders
 postgres_password: "{{ vault_postgres_password }}"

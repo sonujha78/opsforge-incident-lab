@@ -20,3 +20,9 @@ def test_metrics_exposed():
 def test_order_validation_rejects_zero_quantity():
     r = client.post("/orders", json={"item": "book", "quantity": 0})
     assert r.status_code == 422
+
+
+def test_version_endpoint():
+    r = client.get("/version")
+    assert r.status_code == 200
+    assert "version" in r.json()

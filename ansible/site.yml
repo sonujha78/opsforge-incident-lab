@@ -6,23 +6,18 @@
   tasks:
     - name: Preflight | Docker daemon is reachable
       ansible.builtin.command: docker info --format '{{ '{{' }}.ServerVersion{{ '}}' }}'
-      register: docker_info
       changed_when: false
 
     - name: Preflight | Terraform-managed network and volume exist
-      ansible.builtin.command: "docker {{ item }} inspect opsforge_{{ item_name[item] }}"
-      vars:
-        item_name:
-          network: backend
-          volume: pgdata
-      loop: [network, volume]
-      register: tf_resources
+      ansible.builtin.command: "docker {{ item.kind }} inspect {{ item.name }}"
+      loop:
+        - { kind: network, name: opsforge_backend }
+        - { kind: volume, name: opsforge_pgdata }
       changed_when: false
-      failed_when: tf_resources.rc != 0
       # If this fails, run "terraform apply" in the terraform/ directory first.
 
-    - name: Preflight | Enough free disk space
-      ansible.builtin.shell: df --output=avail -BG "{{ ansible_env.HOME }}" | tail -n1 | tr -dc '0-9'
+    - name: Preflight | Free disk space (GB)
+      ansible.builtin.shell: df --output=avail -BG "{{ ansible_facts['env']['HOME'] }}" | tail -n1 | tr -dc '0-9'
       register: free_gb
       changed_when: false
 
@@ -31,11 +26,16 @@
         that: free_gb.stdout | int >= min_free_disk_gb
         fail_msg: "Only {{ free_gb.stdout }} GB free, need {{ min_free_disk_gb }} GB"
 
-    - name: Create deploy directory
+    - name: Create deploy directories
       ansible.builtin.file:
-        path: "{{ deploy_dir }}"
+        path: "{{ item }}"
         state: directory
         mode: "0750"
+      loop:
+        - "{{ deploy_dir }}"
+        - "{{ deploy_dir }}/nginx"
+        - "{{ deploy_dir }}/nginx/active"
+        - "{{ deploy_dir }}/scripts"
 
     - name: Render environment file (secrets come from Ansible Vault)
       ansible.builtin.template:
@@ -49,16 +49,29 @@
         dest: "{{ deploy_dir }}/docker-compose.yml"
         mode: "0640"
 
-    - name: Start the stack
-      community.docker.docker_compose_v2:
-        project_src: "{{ deploy_dir }}"
-        files:
-          - docker-compose.yml
-        state: present
-        wait: true
-        wait_timeout: 120
+    - name: Copy nginx config
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../nginx/nginx.conf"
+        dest: "{{ deploy_dir }}/nginx/nginx.conf"
+        mode: "0644"
 
-    - name: Verify the API is ready
+    - name: Copy deploy scripts
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../scripts/{{ item }}"
+        dest: "{{ deploy_dir }}/scripts/{{ item }}"
+        mode: "0750"
+      loop: [lib.sh, deploy.sh, rollback.sh]
+
+    - name: Deploy release (blue-green)
+      ansible.builtin.command: "{{ deploy_dir }}/scripts/deploy.sh {{ image_tag }}"
+      register: deploy
+      changed_when: "'no change' not in deploy.stdout"
+
+    - name: Show deploy output
+      ansible.builtin.debug:
+        var: deploy.stdout_lines
+
+    - name: Verify the API is ready through nginx
       ansible.builtin.uri:
         url: http://127.0.0.1:8000/ready
         status_code: 200
