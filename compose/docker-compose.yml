@@ -84,6 +84,10 @@ services:
 
 volumes:
   pgdata:
+    external: true
+    name: opsforge_pgdata
 
 networks:
   backend:
+    external: true
+    name: opsforge_backend
