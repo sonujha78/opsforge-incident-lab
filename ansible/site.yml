@@ -1,0 +1,68 @@
+---
+- name: Provision host and deploy OpsForge
+  hosts: local
+  gather_facts: true
+
+  tasks:
+    - name: Preflight | Docker daemon is reachable
+      ansible.builtin.command: docker info --format '{{ '{{' }}.ServerVersion{{ '}}' }}'
+      register: docker_info
+      changed_when: false
+
+    - name: Preflight | Terraform-managed network and volume exist
+      ansible.builtin.command: "docker {{ item }} inspect opsforge_{{ item_name[item] }}"
+      vars:
+        item_name:
+          network: backend
+          volume: pgdata
+      loop: [network, volume]
+      register: tf_resources
+      changed_when: false
+      failed_when: tf_resources.rc != 0
+      # If this fails, run "terraform apply" in the terraform/ directory first.
+
+    - name: Preflight | Enough free disk space
+      ansible.builtin.shell: df --output=avail -BG "{{ ansible_env.HOME }}" | tail -n1 | tr -dc '0-9'
+      register: free_gb
+      changed_when: false
+
+    - name: Preflight | Assert free space
+      ansible.builtin.assert:
+        that: free_gb.stdout | int >= min_free_disk_gb
+        fail_msg: "Only {{ free_gb.stdout }} GB free, need {{ min_free_disk_gb }} GB"
+
+    - name: Create deploy directory
+      ansible.builtin.file:
+        path: "{{ deploy_dir }}"
+        state: directory
+        mode: "0750"
+
+    - name: Render environment file (secrets come from Ansible Vault)
+      ansible.builtin.template:
+        src: env.j2
+        dest: "{{ deploy_dir }}/.env"
+        mode: "0600"
+
+    - name: Copy compose file
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../compose/docker-compose.yml"
+        dest: "{{ deploy_dir }}/docker-compose.yml"
+        mode: "0640"
+
+    - name: Start the stack
+      community.docker.docker_compose_v2:
+        project_src: "{{ deploy_dir }}"
+        files:
+          - docker-compose.yml
+        state: present
+        wait: true
+        wait_timeout: 120
+
+    - name: Verify the API is ready
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8000/ready
+        status_code: 200
+      register: ready
+      retries: 10
+      delay: 3
+      until: ready.status == 200

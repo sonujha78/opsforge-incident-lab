@@ -40,9 +40,7 @@ services:
     networks: [backend]
 
   api:
-    image: opsforge-app:${IMAGE_TAG:-local}
-    build:
-      context: ../app
+    image: ${APP_IMAGE:-opsforge-app}:${IMAGE_TAG:-local}
     restart: unless-stopped
     environment: *app-env
     ports:
@@ -63,7 +61,7 @@ services:
     networks: [backend]
 
   worker:
-    image: opsforge-app:${IMAGE_TAG:-local}
+    image: ${APP_IMAGE:-opsforge-app}:${IMAGE_TAG:-local}
     command: ["python", "worker.py"]
     restart: unless-stopped
     environment: *app-env
