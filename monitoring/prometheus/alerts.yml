@@ -83,3 +83,10 @@ groups:
         labels: { severity: warning }
         annotations:
           summary: "PostgreSQL is using more than 80% of its connection slots"
+
+      - alert: OrdersSearchSlow
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{path="/orders"}[1m]))) > 0.03
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: "p95 latency of GET /orders is above 30 ms (normal is about 13 ms)"
