@@ -76,3 +76,10 @@ groups:
         labels: { severity: critical }
         annotations:
           summary: "The kernel killed a process for exceeding its memory limit"
+
+      - alert: DbConnectionsHigh
+        expr: sum(pg_stat_database_numbackends) / max(pg_settings_max_connections) > 0.8
+        for: 30s
+        labels: { severity: warning }
+        annotations:
+          summary: "PostgreSQL is using more than 80% of its connection slots"

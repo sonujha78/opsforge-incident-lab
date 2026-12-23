@@ -92,6 +92,14 @@ services:
     logging: *default-logging
     networks: [backend]
 
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.17.1
+    restart: unless-stopped
+    environment:
+      DATA_SOURCE_NAME: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?sslmode=disable
+    logging: *default-logging
+    networks: [backend]
+
 volumes:
   prometheus_data:
     external: true
