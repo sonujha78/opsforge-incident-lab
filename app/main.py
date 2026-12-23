@@ -25,12 +25,17 @@ app = FastAPI(title="OrderFlow API", lifespan=lifespan)
 @app.middleware("http")
 async def metrics_middleware(request: Request, call_next):
     start = time.perf_counter()
-    response = await call_next(request)
-    route = request.scope.get("route")
-    path = route.path if route else "unmatched"
-    LATENCY.labels(request.method, path).observe(time.perf_counter() - start)
-    REQUESTS.labels(request.method, path, response.status_code).inc()
-    return response
+    status = 500
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        return response
+    finally:
+        # runs for normal responses and for unhandled exceptions (which become a 500)
+        route = request.scope.get("route")
+        path = route.path if route else "unmatched"
+        LATENCY.labels(request.method, path).observe(time.perf_counter() - start)
+        REQUESTS.labels(request.method, path, status).inc()
 
 
 class OrderIn(BaseModel):

@@ -31,3 +31,16 @@ def test_version_endpoint():
 def test_search_requires_item_parameter():
     r = client.get("/orders")
     assert r.status_code == 422
+
+
+def test_unhandled_error_is_counted_as_500():
+    from fastapi.testclient import TestClient as TC
+    import main
+
+    def boom():
+        raise RuntimeError("boom")
+
+    main.app.add_api_route("/__boom", boom)
+    c = TC(main.app, raise_server_exceptions=False)
+    assert c.get("/__boom").status_code == 500
+    assert 'http_requests_total{method="GET",path="/__boom",status="500"} 1.0' in c.get("/metrics").text
