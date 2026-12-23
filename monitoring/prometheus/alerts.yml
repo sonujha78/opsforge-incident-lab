@@ -70,3 +70,9 @@ groups:
         labels: { severity: warning }
         annotations:
           summary: "Data disk is predicted to run out of space within one hour"
+
+      - alert: OomKillDetected
+        expr: increase(node_vmstat_oom_kill[5m]) > 0
+        labels: { severity: critical }
+        annotations:
+          summary: "The kernel killed a process for exceeding its memory limit"
