@@ -89,6 +89,11 @@ services:
   blackbox-exporter:
     image: prom/blackbox-exporter:v0.25.0
     restart: unless-stopped
+    command:
+      - --config.file=/etc/blackbox/blackbox.yml
+    volumes:
+      - ./monitoring/blackbox/blackbox.yml:/etc/blackbox/blackbox.yml:ro
+      - ./tls/ca/ca.crt:/etc/blackbox/ca.crt:ro
     logging: *default-logging
     networks: [backend]
 

@@ -90,3 +90,17 @@ groups:
         labels: { severity: warning }
         annotations:
           summary: "p95 latency of GET /orders is above 30 ms (normal is about 13 ms)"
+
+      - alert: TlsProbeFailed
+        expr: probe_success{job="blackbox-https"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "HTTPS check through nginx is failing (invalid, expired or unreachable certificate)"
+
+      - alert: TlsCertExpiresSoon
+        expr: (probe_ssl_earliest_cert_expiry{job="blackbox-https"} - time()) / 86400 < 14
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: "The TLS certificate expires in less than 14 days"
