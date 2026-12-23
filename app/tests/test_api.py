@@ -26,3 +26,8 @@ def test_version_endpoint():
     r = client.get("/version")
     assert r.status_code == 200
     assert "version" in r.json()
+
+
+def test_search_requires_item_parameter():
+    r = client.get("/orders")
+    assert r.status_code == 422

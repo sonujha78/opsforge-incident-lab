@@ -87,3 +87,14 @@ def metrics():
 @app.get("/version")
 def version():
     return {"version": os.getenv("APP_VERSION", "unknown")}
+
+
+@app.get("/orders")
+def search_orders(item: str, limit: int = 10):
+    limit = max(1, min(limit, 100))
+    with get_pool().connection() as conn:
+        rows = conn.execute(
+            "SELECT id, item, quantity, status FROM orders WHERE item = %s ORDER BY created_at DESC LIMIT %s",
+            (item, limit),
+        ).fetchall()
+    return [{"id": str(r[0]), "item": r[1], "quantity": r[2], "status": r[3]} for r in rows]
