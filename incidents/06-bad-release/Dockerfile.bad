@@ -1,0 +1,7 @@
+FROM ghcr.io/sonujha78/opsforge-app:sha-51b32e7
+USER root
+# Simulated bug: the INSERT uses a column that does not exist ("qty" instead of "quantity").
+# grep -c fails the build if the patch did not apply.
+RUN sed -i 's/INSERT INTO orders (id, item, quantity)/INSERT INTO orders (id, item, qty)/' /app/main.py \
+ && grep -c 'item, qty' /app/main.py
+USER appuser

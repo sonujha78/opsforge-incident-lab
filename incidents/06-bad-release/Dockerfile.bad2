@@ -1,0 +1,7 @@
+FROM ghcr.io/sonujha78/opsforge-app:sha-51b32e7
+USER root
+# Simulated bug in a path the deploy smoke test does not exercise: the search query uses a missing column.
+# grep -c fails the build if the patch did not apply.
+RUN sed -i 's/SELECT id, item, quantity, status FROM orders WHERE item/SELECT id, item, qty, status FROM orders WHERE item/' /app/main.py \
+ && grep -c 'item, qty, status' /app/main.py
+USER appuser
