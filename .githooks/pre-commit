@@ -11,7 +11,7 @@ PATTERNS=(
 )
 FOUND=0
 for p in "${PATTERNS[@]}"; do
-  if grep -qE "$p" <<<"$ADDED"; then
+  if grep -qE -e "$p" <<<"$ADDED"; then
     echo "!! pre-commit: staged changes match a secret pattern: $p"
     FOUND=1
   fi
