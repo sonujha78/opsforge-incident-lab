@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Blocks a commit when the staged changes contain common secret patterns. Local, simple, and bypassable.
+set -euo pipefail
+ADDED=$(git diff --cached -U0 --no-color | grep -E '^\+' | grep -vE '^\+\+\+' || true)
+[ -z "$ADDED" ] && exit 0
+PATTERNS=(
+  'AKIA[0-9A-Z]{16}'
+  '-----BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----'
+  'ghp_[A-Za-z0-9]{36}'
+  '(aws_secret_access_key|AWS_SECRET_ACCESS_KEY)[^A-Za-z0-9]{1,5}[A-Za-z0-9/+]{40}'
+)
+FOUND=0
+for p in "${PATTERNS[@]}"; do
+  if grep -qE "$p" <<<"$ADDED"; then
+    echo "!! pre-commit: staged changes match a secret pattern: $p"
+    FOUND=1
+  fi
+done
+if [ "$FOUND" = "1" ]; then
+  echo "!! Commit blocked. Remove the secret (and rotate it if it was ever real)."
+  exit 1
+fi
