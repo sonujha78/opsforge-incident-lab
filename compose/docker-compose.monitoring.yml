@@ -105,6 +105,15 @@ services:
     logging: *default-logging
     networks: [backend]
 
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.67.0
+    restart: unless-stopped
+    environment:
+      REDIS_ADDR: redis://redis:6379
+      REDIS_EXPORTER_CHECK_KEYS: orders:queue
+    logging: *default-logging
+    networks: [backend]
+
 volumes:
   prometheus_data:
     external: true

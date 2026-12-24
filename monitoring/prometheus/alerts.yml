@@ -30,7 +30,7 @@ groups:
           summary: "Worker is not responding"
 
       - alert: QueueBacklog
-        expr: worker_queue_depth > 50
+        expr: redis_key_size{key="orders:queue"} > 50
         for: 2m
         labels: { severity: warning }
         annotations:
