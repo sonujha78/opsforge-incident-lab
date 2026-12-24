@@ -104,3 +104,9 @@ groups:
         labels: { severity: warning }
         annotations:
           summary: "The TLS certificate expires in less than 14 days"
+
+      - alert: MassDelete
+        expr: sum(increase(pg_stat_user_tables_n_tup_del{relname="orders"}[2m])) > 50
+        labels: { severity: critical }
+        annotations:
+          summary: "More than 50 rows were deleted from orders in 2 minutes"
